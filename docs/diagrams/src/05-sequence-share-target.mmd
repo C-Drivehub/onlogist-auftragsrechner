@@ -1,0 +1,23 @@
+---
+title: "05 Sequence: sharing a screenshot from Android"
+---
+sequenceDiagram
+  actor Driver
+  participant Android as Android share sheet
+  participant SW as Service worker (sw.js)
+  participant Inbox as Cache "share inbox"
+  participant Page as Page (main.js)
+  participant Claude as Claude API
+  participant OSM as Nominatim / OSRM
+  Driver->>Android: Share screenshot → Auftragsrechner
+  Android->>SW: POST ./share-target (multipart, field "screenshots")
+  SW->>Inbox: put image(s)
+  SW-->>Android: 303 redirect ./?shared=1
+  Android->>Page: open app
+  Page->>Inbox: takeSharedFiles() and delete
+  Page->>Claude: image + prompt (x-api-key)
+  Claude-->>Page: JSON orders + token usage
+  Page->>Page: normalize, merge, calculate, render
+  Page->>OSM: geocode addresses, route
+  OSM-->>Page: route duration
+  Page->>Page: update driving time

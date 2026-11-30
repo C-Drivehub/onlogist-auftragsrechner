@@ -1,0 +1,24 @@
+---
+title: "01 System context"
+---
+flowchart LR
+  driver(["Driver<br/>(Cornelius, Android phone)"]):::person
+  onlogist["Onlogist portal / app<br/>(order board, order details)"]:::input
+  app["Onlogist Auftragsrechner<br/>(PWA)"]:::system
+  claude["Claude API<br/>(Haiku 5.5)"]:::external
+  osm["OpenStreetMap services<br/>(Nominatim, OSRM)"]:::external
+  ghp["GitHub Pages<br/>(static hosting)"]:::external
+
+  onlogist -- "screenshots" --> driver
+  driver -- "share / pick screenshots,<br/>own price, km" --> app
+  app -- "commission, insurance,<br/>payout, driving time" --> driver
+  app -- "screenshot (JPEG) + prompt" --> claude
+  claude -- "order data as JSON" --> app
+  app -- "addresses, coordinates" --> osm
+  osm -- "coordinates, route duration" --> app
+  ghp -- "app files (HTML, JS, manifest)" --> app
+
+  classDef person fill:#2f9a68,color:#ffffff,stroke:#1d6b47
+  classDef system fill:#f28a3c,color:#1b2e24,stroke:#c8621a
+  classDef input fill:#eef6f1,stroke:#2f9a68
+  classDef external fill:#ffffff,stroke:#2f9a68

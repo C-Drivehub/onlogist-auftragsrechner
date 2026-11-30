@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f9a68">
+<title>Auftragsrechner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* __CSS__ */
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>Auftragsrechner</h1>
+    <button class="btn icon" id="settingsButton" type="button" aria-label="Einstellungen">⚙</button>
+    <label class="btn primary" for="fileInput">+ Screenshots</label>
+    <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden">
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="tabs" id="tabs" role="tablist" hidden></div>
+  <div id="panel"></div>
+</main>
+
+<footer class="sumbar" id="sumbar" hidden>
+  <div class="sumbar-inner">
+    <div class="sumbar-items" id="sumItems"></div>
+    <div class="sumbar-row"><small id="sumLabel"></small><b id="sumValue"></b></div>
+  </div>
+</footer>
+
+<dialog id="settingsDialog">
+  <h2>Einstellungen</h2>
+  <label class="field">Claude API-Schlüssel
+    <input type="password" id="apiKeyInput" autocomplete="off" placeholder="sk-ant-…"></label>
+  <p class="small">Schlüssel anlegen unter <a id="consoleLink" target="_blank" rel="noopener"></a> – dort am besten ein monatliches Ausgabenlimit setzen. Der Schlüssel bleibt nur auf diesem Gerät.</p>
+  <div class="usage" id="usage"></div>
+  <details><summary>So wird gerechnet</summary><ul id="rules"></ul></details>
+  <div class="actions">
+    <button class="btn" type="button" id="settingsClose">Schließen</button>
+    <button class="btn primary" type="button" id="settingsSave">Speichern</button>
+  </div>
+</dialog>
+
+<dialog id="confirmDialog">
+  <p id="confirmText" style="margin-top:0"></p>
+  <div class="actions">
+    <button class="btn" id="confirmNo" type="button">Abbrechen</button>
+    <button class="btn primary" id="confirmYes" type="button">Entfernen</button>
+  </div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

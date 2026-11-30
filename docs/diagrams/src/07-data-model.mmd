@@ -1,0 +1,50 @@
+---
+title: "07 Data model (generated from code)"
+---
+erDiagram
+  STATE {
+    array orders
+    string activeId
+  }
+  ORDER {
+    string id
+    string pickupEarliest
+    string arrivalLatest
+    string returnPickupEarliest
+    string returnArrivalLatest
+    string acceptUntil
+    string start
+    string destination
+    string returnDestination
+    number onlogistKm
+    string vehicleType
+    number listPrice
+    number offerPrice
+    boolean abcTour
+    number carMinutes
+    number carMinutesReturn
+    number legKm
+    number customPrice
+    number drivenKm
+    number drivenKmOut
+    number drivenKmBack
+    number routeMinutes
+    number routeMinutesReturn
+  }
+  USAGE {
+    number screenshots
+    number inputTokens
+    number outputTokens
+    number costUsd
+  }
+  GEOCACHE {
+    string addressKey
+    number lat
+    number lon
+  }
+  APIKEY {
+    string value
+  }
+  STATE ||--o{ ORDER : "orders[]"
+  STATE ||--o| ORDER : "activeId"
+  GEOCACHE ||--o{ ORDER : "address lookup"

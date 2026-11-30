@@ -1,0 +1,36 @@
+---
+title: "04 Activity: from screenshot to payout"
+---
+flowchart TB
+  subgraph user["Driver"]
+    u1(["Screenshot in Onlogist"]):::input
+    u2["Share → Auftragsrechner<br/>or + Screenshots"]
+    u9["Check payout,<br/>enter own price / km"]:::output
+  end
+  subgraph app["App"]
+    a1{"API key<br/>saved?"}:::decision
+    a2["Open settings"]
+    a3["Downscale image, send to Claude"]
+    a4{"Complete order(s)<br/>in answer?"}:::decision
+    a5["Drop cut-off entries"]
+    a6["Merge by Id-#<br/>(list + detail view)"]
+    a7["Calculate commission,<br/>insurance per leg, payout"]
+    a8["Show tab per order + sum bar"]
+    a9["Fetch route times (OSM)<br/>and re-render"]
+  end
+  subgraph store["Storage"]
+    s1[("localStorage")]:::store
+  end
+  u1 --> u2 --> a1
+  a1 -- no --> a2 --> u2
+  a1 -- yes --> a3 --> a4
+  a4 -- no --> a5 --> a8
+  a4 -- yes --> a6 --> a7 --> a8 --> a9 --> u9
+  a6 --> s1
+  a9 --> s1
+  u9 --> a7
+
+  classDef input fill:#eef6f1,stroke:#2f9a68
+  classDef output fill:#fff0e3,stroke:#f28a3c
+  classDef decision fill:#fff0e3,stroke:#f28a3c
+  classDef store fill:#2f9a68,color:#ffffff,stroke:#1d6b47

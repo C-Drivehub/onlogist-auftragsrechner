@@ -1,0 +1,33 @@
+---
+title: "02 Containers and deployment"
+---
+flowchart TB
+  subgraph phone["Android phone – Chrome"]
+    direction TB
+    page["Web page<br/>index.html + js/*.js modules"]:::system
+    sw["Service worker<br/>sw.js"]:::system
+    ls[("localStorage<br/>orders, API key, usage, geocache")]:::store
+    cache[("Cache Storage<br/>app shell, share inbox")]:::store
+    share["Android share sheet"]:::input
+  end
+  subgraph gh["GitHub"]
+    repo["Repository<br/>src/, tools/, docs/"]
+    pages["GitHub Pages<br/>dist/ (static)"]
+  end
+  claude["api.anthropic.com"]:::ext
+  osm["nominatim.openstreetmap.org<br/>router.project-osrm.org"]:::ext
+
+  repo -- "build (tools/build.js)" --> pages
+  pages -- "HTTPS" --> sw
+  share -- "POST /share-target (multipart)" --> sw
+  sw -- "stores images" --> cache
+  sw -- "serves app shell" --> page
+  page -- "reads shared images" --> cache
+  page <--> ls
+  page -- "fetch (x-api-key)" --> claude
+  page -- "fetch" --> osm
+
+  classDef system fill:#f28a3c,color:#1b2e24,stroke:#c8621a
+  classDef store fill:#2f9a68,color:#ffffff,stroke:#1d6b47
+  classDef input fill:#eef6f1,stroke:#2f9a68
+  classDef ext fill:#ffffff,stroke:#2f9a68

@@ -1,0 +1,31 @@
+---
+title: "03 Components and data flow"
+---
+flowchart LR
+  files["Screenshot files<br/>(picker or share inbox)"]:::input
+  inbox["share-inbox.js<br/>takeSharedFiles()"]
+  extraction["extraction.js<br/>extractOrders(), normalizeOrder()"]:::key
+  orders["orders.js<br/>mergeOrder(), removeOrder()"]:::key
+  routing["routing.js<br/>enrichWithRoute()"]
+  calculation["calculation.js<br/>calculate(), deductions()"]:::key
+  ui["ui.js<br/>render(), updatePanel()"]
+  storage[("storage.js<br/>localStorage")]:::store
+  main["main.js<br/>events, orchestration"]
+  out["Tabs, order panel,<br/>sum bar"]:::output
+  edits["User edits<br/>(own price, km)"]:::input
+
+  files --> inbox -- "File[]" --> main
+  main -- "File + API key" --> extraction
+  extraction -- "normalized order" --> orders
+  orders -- "order (merged by id)" --> routing
+  routing -- "routeMinutes" --> orders
+  edits --> main -- "field value" --> orders
+  orders -- "orders, activeId" --> storage
+  storage -- "state, API key, usage" --> main
+  orders -- "order" --> calculation
+  calculation -- "price, commission,<br/>insurance, payout, minutes" --> ui --> out
+
+  classDef input fill:#eef6f1,stroke:#2f9a68
+  classDef output fill:#fff0e3,stroke:#f28a3c
+  classDef key fill:#f28a3c,color:#1b2e24,stroke:#c8621a
+  classDef store fill:#2f9a68,color:#ffffff,stroke:#1d6b47

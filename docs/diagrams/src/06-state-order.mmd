@@ -1,0 +1,19 @@
+---
+title: "06 State: order record"
+---
+stateDiagram-v2
+  [*] --> Extracted: screenshot read
+  Extracted --> Merged: same Id-# read again (list or detail view)
+  Merged --> Merged: further screenshot fills gaps
+  Extracted --> Routed: OSM route found
+  Merged --> Routed: OSM route found
+  Extracted --> Edited: own price / km entered
+  Routed --> Edited: own price / km entered
+  Edited --> Edited: values changed or cleared
+  Extracted --> [*]: removed
+  Routed --> [*]: removed
+  Edited --> [*]: removed
+  note right of Extracted
+    A-B-C tour without detail view:
+    km split 50/50 (estimated)
+  end note

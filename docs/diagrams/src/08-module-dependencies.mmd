@@ -1,0 +1,36 @@
+---
+title: "08 Module dependencies by layer (generated from code)"
+---
+flowchart TB
+  subgraph UI["UI"]
+    main["main.js"]
+    ui["ui.js"]
+  end
+  subgraph Domain["Domain"]
+    orders["orders.js"]
+    calculation["calculation.js"]
+  end
+  subgraph Services["Services"]
+    extraction["extraction.js"]
+    routing["routing.js"]
+    share_inbox["share-inbox.js"]
+  end
+  subgraph Infrastructure["Infrastructure"]
+    storage["storage.js"]
+    format["format.js"]
+  end
+  calculation -- "2" --> format
+  extraction -- "1" --> format
+  main -- "4" --> extraction
+  main -- "1" --> format
+  main -- "5" --> orders
+  main -- "1" --> routing
+  main -- "2" --> share_inbox
+  main -- "6" --> storage
+  main -- "5" --> ui
+  routing -- "2" --> storage
+  ui -- "2" --> calculation
+  ui -- "8" --> format
+  ui -- "1" --> orders
+  note["config.js (constants) is used by most modules and omitted"]:::note
+  classDef note fill:#fff0e3,stroke:#f28a3c
