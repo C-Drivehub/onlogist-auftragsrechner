@@ -45,8 +45,9 @@ self.addEventListener("fetch", event => {
   }
   if (event.request.method !== "GET" || url.origin !== location.origin) return;   // API, OSM: always network
   // Network first for the app shell so updates arrive; cache as offline fallback.
+  // "no-cache" revalidates with the server, so the browser's HTTP cache (GitHub Pages: 10 min) cannot mix old and new files.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then(response => {
         const copy = response.clone();
         caches.open(APP_CACHE).then(cache => cache.put(event.request, copy));
