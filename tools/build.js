@@ -22,5 +22,9 @@ fs.writeFileSync(indexPath, fs.readFileSync(indexPath, "utf8").replace("/* __CSS
 const swPath = path.join(DIST, "sw.js");
 const version = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 fs.writeFileSync(swPath, fs.readFileSync(swPath, "utf8").replace("__BUILD_VERSION__", version));
+// Leaflet is shipped with the app (no CDN).
+const VENDOR_FILES = { "leaflet.js": "node_modules/leaflet/dist/leaflet.js", "leaflet.css": "node_modules/leaflet/dist/leaflet.css" };
+fs.mkdirSync(path.join(DIST, "vendor"), { recursive: true });
+for (const [target, source] of Object.entries(VENDOR_FILES)) fs.copyFileSync(path.join(ROOT, source), path.join(DIST, "vendor", target));
 fs.writeFileSync(path.join(DIST, ".nojekyll"), "");
 console.log(`dist built, version ${version}`);

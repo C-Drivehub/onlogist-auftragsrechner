@@ -1,6 +1,6 @@
 // Public transport connections via Transitous (MOTIS 2 API), with a rough fallback estimate.
 import {
-  TRANSITOUS_PLAN_URL, TRANSITOUS_MAX_ACCESS_SECONDS, TRANSIT_FALLBACK_SPEED_KMH, TRANSIT_FALLBACK_DETOUR_FACTOR,
+  LEG_KIND_BY_MODE, TRANSIT_MODE_GROUPS, TRANSITOUS_PLAN_URL, TRANSITOUS_MAX_ACCESS_SECONDS, TRANSIT_FALLBACK_SPEED_KMH, TRANSIT_FALLBACK_DETOUR_FACTOR,
   TRANSIT_FALLBACK_OVERHEAD_MIN, BAHN_SEARCH_URL,
 } from "./config.js";
 
@@ -9,6 +9,10 @@ const MINUTES_PER_HOUR = 60;
 const EARTH_RADIUS_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
 const WALK_MODE = "WALK";
+const POLYLINE_CHUNK_BITS = 5;
+const POLYLINE_CHUNK_MASK = 0x1f;
+const POLYLINE_CONTINUE_FLAG = 0x20;
+const POLYLINE_ASCII_OFFSET = 63;
 const cache = new Map();   // per session: "lat,lon|lat,lon|time" -> connection
 
 function distanceKm(a, b) {
@@ -23,22 +27,68 @@ export function estimateConnection(from, to, departure) {
   return { start: departure, end: new Date(departure.getTime() + minutes * MS_PER_MINUTE), transfers: null, legs: [], estimated: true };
 }
 
-function summarizeLegs(legs) {
-  return legs.filter(leg => leg.mode !== WALK_MODE).map(leg => ({
-    name: leg.displayName || leg.routeShortName || leg.tripShortName || leg.mode,
-    from: leg.from?.name, to: leg.to?.name,
+// MOTIS modes for the transport groups switched on in the settings.
+export function selectedModes(settings) {
+  return TRANSIT_MODE_GROUPS.filter(group => settings.transitGroups[group.key]).flatMap(group => group.modes);
+}
+
+// Google encoded polyline -> [[lat, lon], ...]
+export function decodePolyline(encoded, precision) {
+  const factor = 10 ** precision;
+  const points = [];
+  let index = 0, lat = 0, lon = 0;
+  const nextValue = () => {
+    let result = 0, shift = 0, byte;
+    do {
+      byte = encoded.charCodeAt(index++) - POLYLINE_ASCII_OFFSET;
+      result |= (byte & POLYLINE_CHUNK_MASK) << shift;
+      shift += POLYLINE_CHUNK_BITS;
+    } while (byte >= POLYLINE_CONTINUE_FLAG);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (index < encoded.length) {
+    lat += nextValue();
+    lon += nextValue();
+    points.push([lat / factor, lon / factor]);
+  }
+  return points;
+}
+
+function legShape(leg) {
+  const geometry = leg.legGeometry;
+  if (!geometry?.points) return [[leg.from.lat, leg.from.lon], [leg.to.lat, leg.to.lon]];
+  return decodePolyline(geometry.points, geometry.precision);
+}
+
+export const legKind = mode => LEG_KIND_BY_MODE[mode] ?? "other";
+
+// All legs incl. walking, in travel order, with kind, line name, stops, times and (optionally) shape.
+function describeLegs(legs, withShapes) {
+  return legs.map(leg => ({
+    kind: legKind(leg.mode),
+    name: leg.mode === WALK_MODE ? "" : (leg.displayName || leg.routeShortName || leg.tripShortName || leg.mode),
+    headsign: leg.headsign || "",
+    from: leg.from?.name || "", to: leg.to?.name || "",
+    fromTrack: leg.from?.track || leg.from?.scheduledTrack || "", toTrack: leg.to?.track || leg.to?.scheduledTrack || "",
     start: new Date(leg.startTime), end: new Date(leg.endTime),
+    distance: leg.distance ?? null,
+    points: withShapes ? legShape(leg) : null,
   }));
 }
 
 // Earliest-arriving connection departing at or after `departure`. Falls back to an estimate on any failure.
-export async function findConnection(from, to, departure) {
-  const key = `${from.lat},${from.lon}|${to.lat},${to.lon}|${departure.toISOString()}`;
+// options.modes: MOTIS modes (empty -> no transit possible); options.detailed: return leg geometry for the map.
+export async function findConnection(from, to, departure, { modes, detailed = false } = {}) {
+  const modeList = (modes ?? []).join(",");
+  const key = `${from.lat},${from.lon}|${to.lat},${to.lon}|${departure.toISOString()}|${modeList}|${detailed}`;
   if (cache.has(key)) return cache.get(key);
+  if (modes && !modes.length) return estimateConnection(from, to, departure);
   const params = new URLSearchParams({
     fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, time: departure.toISOString(),
     maxPreTransitTime: TRANSITOUS_MAX_ACCESS_SECONDS, maxPostTransitTime: TRANSITOUS_MAX_ACCESS_SECONDS, language: "de",
+    detailedLegs: String(detailed),
   });
+  if (modeList) params.set("transitModes", modeList);
   let connection;
   try {
     const response = await fetch(`${TRANSITOUS_PLAN_URL}?${params}`);
@@ -49,7 +99,8 @@ export async function findConnection(from, to, departure) {
       .sort((a, b) => new Date(a.endTime) - new Date(b.endTime));
     const best = candidates[0];
     connection = best
-      ? { start: new Date(best.startTime), end: new Date(best.endTime), transfers: best.transfers ?? 0, legs: summarizeLegs(best.legs || []), estimated: false }
+      ? { start: new Date(best.startTime), end: new Date(best.endTime), transfers: best.transfers ?? 0,
+          legs: describeLegs(best.legs || [], detailed), estimated: false }
       : estimateConnection(from, to, departure);
   } catch (error) {
     connection = estimateConnection(from, to, departure);

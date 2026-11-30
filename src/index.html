@@ -8,6 +8,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js" defer></script>
 <style>
 /* __CSS__ */
 </style>
@@ -31,14 +33,21 @@
   </section>
   <section id="tourView" hidden>
     <div class="tour-form">
-      <label class="field">Startort<input type="text" id="tourStart" autocomplete="street-address"></label>
-      <label class="field">Zielort<input type="text" id="tourEnd" placeholder="wie Startort" autocomplete="street-address"></label>
+      <fieldset><legend>Startort</legend><div id="tourStartFields"></div></fieldset>
+      <fieldset><legend>Zielort <small>(leer = wie Startort)</small></legend><div id="tourEndFields"></div></fieldset>
       <label class="field">Startzeit<input type="datetime-local" id="tourTime"></label>
+      <details class="modes"><summary>Verkehrsmittel: <span id="modeSummary"></span></summary><div class="chips" id="tourModes"></div></details>
       <button class="btn primary" type="button" id="tourPlan">Tour planen</button>
     </div>
     <div class="status" id="tourStatus" aria-live="polite"></div>
     <div id="tourResult"></div>
-    <p class="small attribution">Fahrpläne: <a id="transitousLink" target="_blank" rel="noopener">Transitous und Datenquellen</a> · Straßen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (Nominatim, OSRM) · Quellcode &amp; Kontakt: <a href="https://github.com/C-Drivehub/onlogist-auftragsrechner" target="_blank" rel="noopener">GitHub</a></p>
+    <div id="tourDays" hidden>
+      <div class="day-chips" id="dayChips" role="tablist"></div>
+      <div class="map-wrap"><div id="tourMap"></div><div class="map-legend" id="mapLegend"></div></div>
+      <ol class="timeline" id="dayTimeline"></ol>
+      <div id="tourSequence"></div>
+    </div>
+    <p class="small attribution">Fahrpläne: <a id="transitousLink" target="_blank" rel="noopener">Transitous und Datenquellen</a> · Karte, Adressen, Straßen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Quellcode &amp; Kontakt: <a href="https://github.com/C-Drivehub/onlogist-auftragsrechner" target="_blank" rel="noopener">GitHub</a></p>
   </section>
 </main>
 
@@ -55,7 +64,7 @@
     <input type="password" id="apiKeyInput" autocomplete="off" placeholder="sk-ant-…"></label>
   <p class="small">Schlüssel anlegen unter <a id="consoleLink" target="_blank" rel="noopener"></a> – dort am besten ein monatliches Ausgabenlimit setzen. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="usage" id="usage"></div>
-  <label class="field">Heimatadresse (Standard-Startort)<input type="text" id="setHome" autocomplete="street-address"></label>
+  <fieldset><legend>Heimatadresse (Standard-Startort)</legend><div id="setHomeFields"></div></fieldset>
   <div class="settings-grid">
     <label class="field">Ruhezeit von<input type="time" id="setRestFrom"></label>
     <label class="field">Ruhezeit bis<input type="time" id="setRestTo"></label>
@@ -63,6 +72,7 @@
     <label class="field">Puffer Übergabe (min)<input type="text" inputmode="numeric" id="setDeliveryBuffer"></label>
     <label class="field">Fahrzeit-Aufschlag (%)<input type="text" inputmode="numeric" id="setDriveSurcharge"></label>
   </div>
+  <div class="field">Verkehrsmittel für die Tour<div class="chips" id="settingsModes"></div></div>
   <p class="small">Der Aufschlag gilt für Fahrzeiten aus OpenStreetMap (ohne Verkehr). In der Ruhezeit plant die Tour weder Fahrten noch Bahn.</p>
   <details><summary>So wird gerechnet</summary><ul id="rules"></ul></details>
   <div class="actions">

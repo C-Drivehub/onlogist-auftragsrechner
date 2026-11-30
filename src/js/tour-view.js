@@ -1,10 +1,13 @@
-// Tour view: inputs, planning, timeline and manual re-ordering.
-import { TRANSITOUS_SOURCES_URL } from "./config.js";
+// Tour view: inputs, planning, day selector with mini map, timeline and manual re-ordering.
+import { TRANSITOUS_SOURCES_URL, LEG_KINDS } from "./config.js";
 import { euro, escapeHtml as esc, formatDuration } from "./format.js";
 import { loadSettings, loadTour, saveTour } from "./storage.js";
 import { planTour } from "./planner.js";
 import { bahnSearchUrl } from "./transit.js";
 import { state } from "./orders.js";
+import { renderAddressFields, readAddressFields, formatAddress, isEmptyAddress, toAddress } from "./address-fields.js";
+import { renderModeChips, bindModeChips, selectedGroupLabels } from "./mode-chips.js";
+import { initMap, showSteps } from "./tour-map.js";
 
 const $ = id => document.getElementById(id);
 const MS_PER_MINUTE = 60_000;
@@ -13,30 +16,34 @@ const weekdayFormat = new Intl.DateTimeFormat("de-DE", { weekday: "short" });
 const timeFormat = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
 
 let lastPlan = null;
+let selectedDay = null;
 let planning = false;
 
 const formatTime = date => timeFormat.format(date);
-const formatDayTime = date => `${weekdayFormat.format(date)} ${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}. ${formatTime(date)}`;
+const formatDay = date => `${weekdayFormat.format(date)} ${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.`;
+const formatDayTime = date => `${formatDay(date)} ${formatTime(date)}`;
 const minutesBetween = (a, b) => (b - a) / MS_PER_MINUTE;
+const dayKey = date => date.toDateString();
 
 function toLocalInputValue(date) {
   const pad = value => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function stepHtml(step, lastShownDay) {
-  const label = STEP_LABELS[step.type];
-  const showDay = step.start.toDateString() !== lastShownDay;
-  const time = `${showDay ? formatDayTime(step.start) : formatTime(step.start)} – ${formatTime(step.end)}`;
+// ---------- Rendering ----------
+function stepHtml(step) {
+  const endsOtherDay = dayKey(step.end) !== dayKey(step.start);
+  const time = `${formatTime(step.start)} – ${endsOtherDay ? formatDayTime(step.end) : formatTime(step.end)}`;
   const duration = formatDuration(minutesBetween(step.start, step.end));
   let detail = "";
   if (step.type === "transit") {
     const connection = step.connection;
-    const lines = connection.legs.map(leg => esc(leg.name)).join(" → ");
-    const fromName = connection.legs[0]?.from || step.from.address;
-    const toName = connection.legs.at(-1)?.to || step.to.address;
-    detail = `${esc(step.from.label)} → ${esc(step.to.label)}${lines ? `<span class="sub">${lines}${connection.transfers != null ? ` · ${connection.transfers}× umsteigen` : ""}</span>` : ""}
-      ${connection.estimated ? `<span class="sub warn">geschätzt</span>` : ""}
+    const rides = connection.legs.filter(leg => leg.kind !== "walk");
+    const fromName = rides[0]?.from || step.from.address;
+    const toName = rides.at(-1)?.to || step.to.address;
+    detail = `${esc(step.from.label)} → ${esc(step.to.label)}${connection.transfers != null ? ` · ${connection.transfers}× umsteigen` : ""}
+      ${connection.legs.length ? `<ul class="legs-list">${connection.legs.map(legHtml).join("")}</ul>` : ""}
+      ${connection.estimated ? `<span class="sub warn">geschätzt – keine Verbindungsdaten</span>` : ""}
       <a class="sub" href="${esc(bahnSearchUrl(fromName, toName, step.start))}" target="_blank" rel="noopener">bei bahn.de ansehen</a>`;
   } else if (step.type === "drive") {
     detail = `#${esc(step.order.id)}${step.legLabel ? ` (${esc(step.legLabel)})` : ""}: ${esc(step.from.label)} → ${esc(step.to.label)}
@@ -47,17 +54,30 @@ function stepHtml(step, lastShownDay) {
   } else {
     detail = `in ${esc(step.place)}`;
   }
-  return `<li class="step ${step.type}${step.late ? " late" : ""}"><span class="chip">${label}</span>
+  return `<li class="step ${step.type}${step.late ? " late" : ""}"><span class="chip">${STEP_LABELS[step.type]}</span>
     <div><b>${time}</b> <span class="dur">${duration}</span><div class="detail">${detail}</div></div></li>`;
+}
+
+// One line per leg: kind badge, line name, times, stops (with track when known).
+function legHtml(leg) {
+  const minutes = Math.round(minutesBetween(leg.start, leg.end));
+  if (leg.kind === "walk") {
+    const meters = leg.distance ? ` · ${Math.round(leg.distance)} m` : "";
+    return `<li class="leg walk"><span class="leg-kind">${LEG_KINDS.walk.label}</span><span>${minutes} min${meters}${leg.to ? ` zu ${esc(leg.to)}` : ""}</span></li>`;
+  }
+  const track = value => value ? ` (Gl. ${esc(value)})` : "";
+  return `<li class="leg ${leg.kind}"><span class="leg-kind">${esc(leg.name || LEG_KINDS[leg.kind].label)}</span>
+    <span><b>${formatTime(leg.start)}</b> ${esc(leg.from)}${track(leg.fromTrack)}<br><b>${formatTime(leg.end)}</b> ${esc(leg.to)}${track(leg.toTrack)}
+    <span class="leg-meta">${esc(LEG_KINDS[leg.kind].label)}${leg.headsign ? ` · Richtung ${esc(leg.headsign)}` : ""} · ${minutes} min</span></span></li>`;
 }
 
 function summaryHtml(totals) {
   return `<div class="tour-sum">
     <div><span>Fertig</span><b>${formatDayTime(totals.endTime)}</b></div>
     <div><span>Bleibt dir</span><b>${euro(totals.payout)}</b></div>
-    <div><span>Pro Stunde</span><b>${totals.perHour != null ? euro(totals.perHour) : "–"}</b></div>
+    <div><span>Pro Stunde*</span><b>${totals.perHour != null ? euro(totals.perHour) : "–"}</b></div>
   </div>
-  <p class="tour-split">Gesamt ${formatDuration(totals.totalMin)} · Fahrt ${formatDuration(totals.driveMin)} · Bahn ${formatDuration(totals.transitMin)} · Warten ${formatDuration(totals.waitMin)}${totals.restMin ? ` · Ruhe ${formatDuration(totals.restMin)}` : ""}${totals.lateCount ? ` · <span class="warn">${totals.lateCount}× Frist verpasst</span>` : ""}</p>`;
+  <p class="tour-split">Gesamt ${formatDuration(totals.totalMin)} · Fahrt ${formatDuration(totals.driveMin)} · Bahn ${formatDuration(totals.transitMin)} · Warten ${formatDuration(totals.waitMin)}${totals.restMin ? ` · Ruhe ${formatDuration(totals.restMin)}` : ""}${totals.lateCount ? ` · <span class="warn">${totals.lateCount}× Frist verpasst</span>` : ""}<br>* ohne Ruhezeiten</p>`;
 }
 
 function sequenceHtml(sequence) {
@@ -69,26 +89,57 @@ function sequenceHtml(sequence) {
     </span></div></li>`).join("")}</ol>`;
 }
 
+function daysOf(steps) {
+  const days = [];
+  for (const step of steps) if (!days.some(day => day.key === dayKey(step.start))) days.push({ key: dayKey(step.start), date: step.start });
+  return days;
+}
+
+function renderDay() {
+  const steps = lastPlan.steps.filter(step => dayKey(step.start) === selectedDay);
+  $("dayChips").querySelectorAll("[data-day]").forEach(chip => chip.setAttribute("aria-selected", String(chip.dataset.day === selectedDay)));
+  $("dayTimeline").innerHTML = steps.map(stepHtml).join("");
+  showSteps(steps, $("mapLegend"));
+}
+
 function renderResult() {
   const box = $("tourResult");
+  const hasSteps = lastPlan?.steps.length > 0;
+  $("tourDays").hidden = !hasSteps;
   if (!lastPlan) { box.innerHTML = ""; return; }
   const problems = lastPlan.problems.map(text => `<p class="note">${esc(text)}</p>`).join("");
-  if (!lastPlan.steps.length) { box.innerHTML = problems; return; }
-  let lastShownDay = null;
-  const steps = lastPlan.steps.map(step => { const html = stepHtml(step, lastShownDay); lastShownDay = step.start.toDateString(); return html; }).join("");
-  box.innerHTML = `${summaryHtml(lastPlan.totals)}${problems}
-    <h3>Reihenfolge</h3>${sequenceHtml(lastPlan.sequence)}
-    <h3>Ablauf</h3><ol class="timeline">${steps}</ol>`;
+  box.innerHTML = hasSteps ? `${summaryHtml(lastPlan.totals)}${problems}` : problems;
+  if (!hasSteps) return;
+  const days = daysOf(lastPlan.steps);
+  if (!days.some(day => day.key === selectedDay)) selectedDay = days[0].key;
+  $("dayChips").innerHTML = days.map((day, index) => `<button class="day-chip" type="button" role="tab" data-day="${esc(day.key)}">Tag ${index + 1} · ${formatDay(day.date)}</button>`).join("");
+  $("tourSequence").innerHTML = `<h3>Reihenfolge</h3>${sequenceHtml(lastPlan.sequence)}`;
+  initMap($("tourMap"));
+  renderDay();
+}
+
+// ---------- Inputs and planning ----------
+function updateModeSummary() {
+  const labels = selectedGroupLabels();
+  $("modeSummary").textContent = labels.length ? labels.join(", ") : "keine ausgewählt";
 }
 
 function readInputs() {
   const settings = loadSettings();
   const tour = loadTour();
-  tour.startAddress = $("tourStart").value.trim();
-  tour.endAddress = $("tourEnd").value.trim();
+  tour.startAddress = readAddressFields("tourStart");
+  tour.endAddress = readAddressFields("tourEnd");
   tour.startTime = $("tourTime").value;
   saveTour(tour);
-  return { settings, tour, startAddress: tour.startAddress || settings.homeAddress, endAddress: tour.endAddress || tour.startAddress || settings.homeAddress };
+  const start = isEmptyAddress(tour.startAddress) ? settings.homeAddress : tour.startAddress;
+  const end = isEmptyAddress(tour.endAddress) ? start : tour.endAddress;
+  return { tour, settings, startAddress: formatAddress(start), endAddress: formatAddress(end) };
+}
+
+function setTourStatus(text, warn = false) {
+  const status = $("tourStatus");
+  status.textContent = text;
+  status.classList.toggle("warn", warn);
 }
 
 async function runPlanning(orderIds) {
@@ -116,22 +167,23 @@ async function runPlanning(orderIds) {
   }
 }
 
-function setTourStatus(text, warn = false) {
-  const status = $("tourStatus");
-  status.textContent = text;
-  status.classList.toggle("warn", warn);
+function renderAddressInputs() {
+  const settings = loadSettings();
+  const tour = loadTour();
+  renderAddressFields($("tourStartFields"), "tourStart", tour.startAddress, toAddress(settings.homeAddress));
+  renderAddressFields($("tourEndFields"), "tourEnd", tour.endAddress, { street: "wie Startort" });
 }
 
 export function initTourView() {
-  const settings = loadSettings();
   const tour = loadTour();
-  $("tourStart").value = tour.startAddress;
-  $("tourStart").placeholder = settings.homeAddress || "Adresse oder Ort";
-  $("tourEnd").value = tour.endAddress;
+  renderAddressInputs();
   $("tourTime").value = tour.startTime || toLocalInputValue(new Date());
   $("transitousLink").href = TRANSITOUS_SOURCES_URL;
+  renderModeChips($("tourModes"));
+  bindModeChips($("tourModes"), updateModeSummary);
+  updateModeSummary();
   $("tourPlan").addEventListener("click", () => runPlanning(null));
-  $("tourResult").addEventListener("click", event => {
+  $("tourSequence").addEventListener("click", event => {
     const button = event.target.closest("[data-move]");
     if (!button || !lastPlan) return;
     const ids = lastPlan.sequence.map(stop => stop.order.id);
@@ -139,10 +191,19 @@ export function initTourView() {
     [ids[index], ids[target]] = [ids[target], ids[index]];
     runPlanning(ids);
   });
+  $("dayChips").addEventListener("click", event => {
+    const chip = event.target.closest("[data-day]");
+    if (!chip) return;
+    selectedDay = chip.dataset.day;
+    renderDay();
+  });
 }
 
-export function refreshTourPlaceholder() {
-  $("tourStart").placeholder = loadSettings().homeAddress || "Adresse oder Ort";
+// Called after the settings dialog was saved.
+export function refreshTourInputs() {
+  renderAddressInputs();
+  renderModeChips($("tourModes"));
+  updateModeSummary();
 }
 
 export const showTourHint = () => setTourStatus(state.orders.length ? `${state.orders.length} Aufträge werden eingeplant.` : "Noch keine Aufträge.");

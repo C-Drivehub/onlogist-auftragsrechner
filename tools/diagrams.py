@@ -25,7 +25,7 @@ GENERATED = {"07-data-model.mmd", "08-module-dependencies.mmd"}
 SHARED_MODULES = ("config.js", "format.js")   # imported almost everywhere; omitted from the layer graph (see matrix)
 
 LAYERS = {
-    "UI": ["main.js", "ui.js", "tour-view.js"],
+    "UI": ["main.js", "ui.js", "tour-view.js", "tour-map.js", "address-fields.js", "mode-chips.js"],
     "Domain": ["orders.js", "calculation.js", "planner.js"],
     "Services": ["extraction.js", "routing.js", "transit.js", "share-inbox.js"],
     "Infrastructure": ["storage.js"],
@@ -37,7 +37,7 @@ RELATIONS = [
     ("STATE", "||--o|", "ORDER", "activeId"),
     ("GEOCACHE", "||--o{", "ORDER", "address lookup"),
     ("TOUR", "||--o{", "ORDER", "orderIds (sequence)"),
-    ("SETTINGS", "||--o{", "TOUR", "rest period, buffers"),
+    ("SETTINGS", "||--o{", "TOUR", "rest period, buffers, transport groups"),
 ]
 
 THEME = {
@@ -80,6 +80,10 @@ def field_type(name: str) -> str:
     """Rough type from the naming convention used in the code."""
     if re.search(r"(Km|Minutes|Price|Tokens|Usd|Min|Pct)(Out|Back|Return)?$|^(screenshots|lat|lon)$", name) or name in {"legKm"}:
         return "number"
+    if name in {"orderIds", "transitGroups"}:
+        return "map" if name == "transitGroups" else "array"
+    if name in {"startAddress", "endAddress", "homeAddress"}:
+        return "address"
     if name in {"orderIds"}:
         return "array"
     if name in {"abcTour"}:

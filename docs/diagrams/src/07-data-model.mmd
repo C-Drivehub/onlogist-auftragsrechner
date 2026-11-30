@@ -43,16 +43,17 @@ erDiagram
     number lon
   }
   SETTINGS {
-    string homeAddress
+    address homeAddress
     string restFrom
     string restTo
     number pickupBufferMin
     number deliveryBufferMin
     number driveSurchargePct
+    map transitGroups
   }
   TOUR {
-    string startAddress
-    string endAddress
+    address startAddress
+    address endAddress
     string startTime
     array orderIds
   }
@@ -63,4 +64,4 @@ erDiagram
   STATE ||--o| ORDER : "activeId"
   GEOCACHE ||--o{ ORDER : "address lookup"
   TOUR ||--o{ ORDER : "orderIds (sequence)"
-  SETTINGS ||--o{ TOUR : "rest period, buffers"
+  SETTINGS ||--o{ TOUR : "rest period, buffers, transport groups"

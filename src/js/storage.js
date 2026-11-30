@@ -33,8 +33,11 @@ export const saveUsage = usage => writeJson(STORAGE_KEYS.usage, usage);
 export const loadGeocache = () => readJson(STORAGE_KEYS.geocache, {});
 export const saveGeocache = geocache => writeJson(STORAGE_KEYS.geocache, geocache);
 
-// settings document: { homeAddress, restFrom, restTo, pickupBufferMin, deliveryBufferMin, driveSurchargePct }
-export const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJson(STORAGE_KEYS.settings, {}) });
+// settings document: { homeAddress, restFrom, restTo, pickupBufferMin, deliveryBufferMin, driveSurchargePct, transitGroups }
+export function loadSettings() {
+  const stored = readJson(STORAGE_KEYS.settings, {});
+  return { ...DEFAULT_SETTINGS, ...stored, transitGroups: { ...DEFAULT_SETTINGS.transitGroups, ...stored.transitGroups } };
+}
 export const saveSettings = settings => writeJson(STORAGE_KEYS.settings, settings);
 
 // tour document: { startAddress, endAddress, startTime, orderIds }

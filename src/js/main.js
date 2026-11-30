@@ -7,7 +7,9 @@ import { enrichWithRoute } from "./routing.js";
 import { state, mergeOrder, findOrder, removeOrder, selectNeighbour } from "./orders.js";
 import { render, updatePanel, setStatus, renderRules, renderUsage } from "./ui.js";
 import { wasOpenedByShare, takeSharedFiles } from "./share-inbox.js";
-import { initTourView, refreshTourPlaceholder, showTourHint } from "./tour-view.js";
+import { initTourView, refreshTourInputs, showTourHint } from "./tour-view.js";
+import { renderAddressFields, readAddressFields } from "./address-fields.js";
+import { renderModeChips, bindModeChips } from "./mode-chips.js";
 
 const $ = id => document.getElementById(id);
 const SWIPE_MIN_DISTANCE_PX = 60;
@@ -61,7 +63,6 @@ async function processFiles(fileList) {
 
 // ---------- Settings ----------
 const SETTINGS_FIELDS = {   // input id -> [settings key, is number]
-  setHome: ["homeAddress", false],
   setRestFrom: ["restFrom", false],
   setRestTo: ["restTo", false],
   setPickupBuffer: ["pickupBufferMin", true],
@@ -72,6 +73,8 @@ function openSettings() {
   $("apiKeyInput").value = loadApiKey();
   const settings = loadSettings();
   for (const [inputId, [key]] of Object.entries(SETTINGS_FIELDS)) $(inputId).value = settings[key];
+  renderAddressFields($("setHomeFields"), "setHome", settings.homeAddress);
+  renderModeChips($("settingsModes"));
   renderUsage(loadUsage());
   $("settingsDialog").showModal();
 }
@@ -85,12 +88,14 @@ $("settingsSave").addEventListener("click", () => {
     if (!value) continue;
     settings[key] = isNumber ? (toNumber(value) ?? settings[key]) : value;
   }
+  settings.homeAddress = readAddressFields("setHome");
   saveSettings(settings);
   $("settingsDialog").close();
-  refreshTourPlaceholder();
+  refreshTourInputs();
   render();
   setStatus("Einstellungen gespeichert.");
 });
+bindModeChips($("settingsModes"));
 $("consoleLink").href = ANTHROPIC_CONSOLE_URL;
 $("consoleLink").textContent = ANTHROPIC_CONSOLE_URL.replace("https://", "");
 

@@ -6,6 +6,9 @@ flowchart TB
     main["main.js"]
     ui["ui.js"]
     tour_view["tour-view.js"]
+    tour_map["tour-map.js"]
+    address_fields["address-fields.js"]
+    mode_chips["mode-chips.js"]
   end
   subgraph Domain["Domain"]
     orders["orders.js"]
@@ -22,20 +25,27 @@ flowchart TB
     storage["storage.js"]
   end
   calculation -- "1" --> storage
+  main -- "2" --> address_fields
   main -- "4" --> extraction
+  main -- "2" --> mode_chips
   main -- "5" --> orders
   main -- "1" --> routing
   main -- "2" --> share_inbox
   main -- "8" --> storage
   main -- "3" --> tour_view
   main -- "5" --> ui
+  mode_chips -- "2" --> storage
   planner -- "3" --> calculation
   planner -- "1" --> routing
-  planner -- "1" --> transit
+  planner -- "2" --> transit
   routing -- "2" --> storage
+  tour_map -- "1" --> routing
+  tour_view -- "5" --> address_fields
+  tour_view -- "3" --> mode_chips
   tour_view -- "1" --> orders
   tour_view -- "1" --> planner
   tour_view -- "3" --> storage
+  tour_view -- "2" --> tour_map
   tour_view -- "1" --> transit
   ui -- "2" --> calculation
   ui -- "1" --> orders

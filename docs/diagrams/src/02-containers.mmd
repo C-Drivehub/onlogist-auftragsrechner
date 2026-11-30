@@ -17,6 +17,7 @@ flowchart TB
   claude["api.anthropic.com"]:::ext
   osm["nominatim.openstreetmap.org<br/>router.project-osrm.org"]:::ext
   transitous["api.transitous.org<br/>(MOTIS 2 /api/v6/plan)"]:::ext
+  tiles["tile.openstreetmap.org<br/>(map tiles)"]:::ext
 
   repo -- "build (tools/build.js)" --> pages
   pages -- "HTTPS" --> sw
@@ -28,6 +29,7 @@ flowchart TB
   page -- "fetch (x-api-key)" --> claude
   page -- "fetch" --> osm
   page -- "fetch (no key)" --> transitous
+  page -- "map tiles (Leaflet, bundled in vendor/)" --> tiles
 
   classDef system fill:#f28a3c,color:#1b2e24,stroke:#c8621a
   classDef store fill:#2f9a68,color:#ffffff,stroke:#1d6b47

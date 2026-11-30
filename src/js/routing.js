@@ -45,3 +45,21 @@ export async function enrichWithRoute(order) {
   } catch (error) { /* offline or service unavailable */ }
   return order;
 }
+
+const routeShapes = new Map();   // per session: "lat,lon|lat,lon" -> [[lat, lon], ...]
+
+// Road geometry for the map (OSRM, simplified). Falls back to a straight line.
+export async function routeShape(from, to) {
+  const key = `${from.lat},${from.lon}|${to.lat},${to.lon}`;
+  if (routeShapes.has(key)) return routeShapes.get(key);
+  let shape = [[from.lat, from.lon], [to.lat, to.lon]];
+  try {
+    const response = await fetch(`${OSRM_ROUTE_URL}${from.lon},${from.lat};${to.lon},${to.lat}?overview=simplified&geometries=geojson`);
+    if (response.ok) {
+      const coordinates = (await response.json()).routes?.[0]?.geometry?.coordinates;
+      if (coordinates?.length) shape = coordinates.map(([lon, lat]) => [lat, lon]);
+    }
+  } catch (error) { /* keep straight line */ }
+  routeShapes.set(key, shape);
+  return shape;
+}

@@ -3,7 +3,7 @@ title: "04b Activity: planning a tour"
 ---
 flowchart TB
   subgraph user["Driver"]
-    u1(["Enter start, end, start time"]):::input
+    u1(["Enter start, end (street, no., postcode, city),<br/>start time, transport groups"]):::input
     u2["Tap Tour planen"]
     u9["Check timeline,<br/>re-order with up/down"]:::output
   end
@@ -15,7 +15,7 @@ flowchart TB
     a5["Pick order: fewest missed deadlines,<br/>then earliest finish"]
     a6["Sort by pickup time"]
     a7["Exact pass: real connections<br/>at real departure times"]
-    a8["Show totals, rest suggestions,<br/>timeline, bahn.de links"]
+    a8["Show totals, day chips, mini map,<br/>timeline with walking/train/bus legs"]
   end
   subgraph store["Storage"]
     s1[("tour + settings<br/>(localStorage)")]:::store
@@ -25,6 +25,7 @@ flowchart TB
   a2 -- yes --> a6 --> a7
   a7 --> a8 --> u9
   u9 -- "manual order" --> a7
+  u9 -- "select day" --> a8
   a8 --> s1
 
   classDef input fill:#eef6f1,stroke:#2f9a68

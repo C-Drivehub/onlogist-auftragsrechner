@@ -17,7 +17,10 @@ flowchart LR
   tourView["tour-view.js<br/>runPlanning()"]
   planner["planner.js<br/>planTour(), fitOutsideRest()"]:::key
   transit["transit.js<br/>findConnection()"]
-  tourOut["Tour timeline,<br/>totals, EUR/h"]:::output
+  tourOut["Day chips, timeline with legs,<br/>totals, EUR/h"]:::output
+  tourMap["tour-map.js<br/>showSteps()"]
+  mapOut["Mini map + legend"]:::output
+  inputs2["address-fields.js, mode-chips.js<br/>(structured address, transport groups)"]
 
   files --> inbox -- "File[]" --> main
   main -- "File + API key" --> extraction
@@ -29,7 +32,10 @@ flowchart LR
   storage -- "state, API key, usage" --> main
   orders -- "order" --> calculation
   calculation -- "price, commission,<br/>insurance, payout, minutes" --> ui --> out
-  tourIn --> tourView -- "orders, addresses,<br/>settings" --> planner
+  tourIn --> inputs2 -- "address, modes" --> tourView -- "orders, addresses,<br/>settings" --> planner
+  tourView -- "steps of selected day" --> tourMap
+  routing -- "road geometry" --> tourMap
+  tourMap --> mapOut
   planner -- "addresses" --> routing
   routing -- "coordinates" --> planner
   planner -- "coordinates, departure" --> transit

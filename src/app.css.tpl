@@ -155,3 +155,41 @@ input[type="datetime-local"]:focus, input[type="time"]:focus { outline: none; bo
 body.tour-mode .sumbar { display: none; }
 body.tour-mode .wrap { padding-bottom: 24px; }
 .btn:disabled { opacity: .4; cursor: default; }
+/* Address fields, transport chips, days, map, legs */
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-size: 13px; font-weight: 800; padding: 0; margin-bottom: 2px; }
+legend small { font-weight: 500; color: var(--ink-soft); }
+/* Row 1: street (wide) + number (narrow); row 2: postcode (narrow) + city (wide) */
+.address-grid { display: grid; grid-template-columns: 96px minmax(0, 1fr) 72px; gap: 6px 8px;
+  grid-template-areas: "street street number" "zip city city"; }
+.address-grid .street { grid-area: street; } .address-grid .number { grid-area: number; }
+.address-grid .zip { grid-area: zip; } .address-grid .city { grid-area: city; }
+.address-grid .field { font-size: 11px; font-weight: 700; }
+.tour-form { grid-template-columns: 1fr; }
+.tour-form > * { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip-toggle { border: 2px solid var(--field-border); background: var(--field-bg); color: var(--ink-soft); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 32px; }
+.chip-toggle[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+details.modes summary { font-size: 13px; font-weight: 700; cursor: pointer; }
+details.modes summary span { font-weight: 500; color: var(--ink-soft); }
+.day-chips { display: flex; gap: 6px; overflow-x: auto; margin-top: 12px; scrollbar-width: none; }
+.day-chip { flex: none; border: 2px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.day-chip[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.map-wrap { margin-top: 8px; border: 1px solid var(--line); border-radius: var(--radius-row); overflow: hidden; background: var(--surface); }
+#tourMap { height: 34vh; min-height: 200px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; font-size: 11px; color: var(--ink-soft); border-top: 1px solid var(--line); }
+.map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.map-pin { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 800 12px var(--font); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.map-pin.pickup { background: #2f9a68; color: #fff; } .map-pin.delivery { background: #f28a3c; color: #3b1d05; } .map-pin.rest { background: #1b2e24; color: #fff; }
+.legs-list { list-style: none; margin: 4px 0 2px; padding: 0 0 0 8px; border-left: 2px solid var(--line); }
+.leg { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px; padding: 3px 0; font-size: 12px; }
+.leg-kind { font-weight: 800; font-size: 11px; border-radius: 6px; padding: 1px 4px; text-align: center; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leg.walk .leg-kind { background: var(--private-bg); color: var(--private); }
+.leg.long .leg-kind { background: #c8621a; color: #fff; }
+.leg.regional .leg-kind { background: #f28a3c; color: #3b1d05; }
+.leg.urban .leg-kind { background: var(--accent-bg); color: var(--ink); border: 1px dashed #f28a3c; }
+.leg.bus .leg-kind { background: #7a4415; color: #fff; }
+.leg.other .leg-kind { background: var(--line); color: var(--ink); }
+.leg-meta { display: block; color: var(--ink-soft); font-size: 11px; }
+.leg.walk { color: var(--ink-soft); }
+dialog { max-height: 88vh; overflow-y: auto; }

@@ -4,7 +4,7 @@ import { PLANNER_MAX_EXHAUSTIVE_ORDERS } from "./config.js";
 import { calculate, driveOut, driveBack } from "./calculation.js";
 import { townOf } from "./format.js";
 import { geocode } from "./routing.js";
-import { findConnection } from "./transit.js";
+import { findConnection, selectedModes } from "./transit.js";
 
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -102,9 +102,9 @@ async function simulate(sequence, context, connect) {
   const steps = [];
   let now = startTime, here = start, lateCount = 0;
 
-  const pushRest = (rest, place) => { if (rest) steps.push({ type: "rest", start: rest.start, end: rest.end, place: place.label }); };
+  const pushRest = (rest, place) => { if (rest) steps.push({ type: "rest", start: rest.start, end: rest.end, place: place.label, at: place }); };
   const pushWait = (until, place) => {
-    if (minutesBetween(now, until) >= MIN_WAIT_TO_SHOW_MIN) steps.push({ type: "wait", start: now, end: until, place: place.label });
+    if (minutesBetween(now, until) >= MIN_WAIT_TO_SHOW_MIN) steps.push({ type: "wait", start: now, end: until, place: place.label, at: place });
   };
 
   async function travelTo(target) {
@@ -199,7 +199,7 @@ async function buildDurationMatrix(context, onProgress) {
     onProgress?.(`Bahnverbindungen prüfen ${++done}/${pairs.length} …`);
     const key = `${from.address}|${to.address}`;
     if (durations.has(key) || distanceKm(from.coord, to.coord) < SAME_PLACE_KM) continue;
-    const connection = await findConnection(from.coord, to.coord, reference);
+    const connection = await findConnection(from.coord, to.coord, reference, { modes: selectedModes(settings) });
     durations.set(key, { minutes: minutesBetween(connection.start, connection.end), estimated: connection.estimated });
   }
   return async (from, to, departure) => {
@@ -213,6 +213,7 @@ async function buildDurationMatrix(context, onProgress) {
 export async function planTour({ orders, startAddress, endAddress, startTime, settings, orderIds, onProgress }) {
   const { start, end, stops, problems } = await buildStops(orders, startAddress, endAddress, onProgress);
   if (!start || !end) return { problems, steps: [], sequence: [] };
+  if (!selectedModes(settings).length) problems.push("Keine Verkehrsmittel ausgewählt – Wege zwischen den Fahrten nur grob geschätzt.");
   const context = { start, end, stops, startTime, settings };
 
   let sequence;
@@ -234,7 +235,8 @@ export async function planTour({ orders, startAddress, endAddress, startTime, se
   }
 
   onProgress?.("Genaue Verbindungen abrufen …");
-  const result = await simulate(sequence, context, (from, to, departure) => findConnection(from.coord, to.coord, departure));
+  const modes = selectedModes(settings);
+  const result = await simulate(sequence, context, (from, to, departure) => findConnection(from.coord, to.coord, departure, { modes, detailed: true }));
   if (result.steps.some(step => step.type === "transit" && step.connection.estimated)) {
     problems.push("Mindestens eine Bahnverbindung ist nur geschätzt (Transitous nicht erreichbar oder keine Verbindung gefunden).");
   }

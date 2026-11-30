@@ -19,9 +19,10 @@ flowchart LR
   osm -- "coordinates, route duration" --> app
   ghp -- "app files (HTML, JS, manifest)" --> app
   app -- "coordinates + departure time" --> transitous
-  transitous -- "train/bus connections" --> app
+  transitous -- "connections incl. walking legs<br/>and line geometry" --> app
+  osm -- "map tiles, road geometry" --> app
   driver -- "start, end, start time,<br/>manual re-ordering" --> app
-  app -- "tour timeline, rest suggestions,<br/>EUR per hour" --> driver
+  app -- "tour timeline per day, mini map,<br/>rest suggestions, EUR per hour" --> driver
 
   classDef person fill:#2f9a68,color:#ffffff,stroke:#1d6b47
   classDef system fill:#f28a3c,color:#1b2e24,stroke:#c8621a
