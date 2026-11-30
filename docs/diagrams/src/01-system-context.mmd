@@ -8,6 +8,7 @@ flowchart LR
   claude["Claude API<br/>(Haiku 5.5)"]:::external
   osm["OpenStreetMap services<br/>(Nominatim, OSRM)"]:::external
   ghp["GitHub Pages<br/>(static hosting)"]:::external
+  transitous["Transitous<br/>(public transport routing)"]:::external
 
   onlogist -- "screenshots" --> driver
   driver -- "share / pick screenshots,<br/>own price, km" --> app
@@ -17,6 +18,10 @@ flowchart LR
   app -- "addresses, coordinates" --> osm
   osm -- "coordinates, route duration" --> app
   ghp -- "app files (HTML, JS, manifest)" --> app
+  app -- "coordinates + departure time" --> transitous
+  transitous -- "train/bus connections" --> app
+  driver -- "start, end, start time,<br/>manual re-ordering" --> app
+  app -- "tour timeline, rest suggestions,<br/>EUR per hour" --> driver
 
   classDef person fill:#2f9a68,color:#ffffff,stroke:#1d6b47
   classDef system fill:#f28a3c,color:#1b2e24,stroke:#c8621a

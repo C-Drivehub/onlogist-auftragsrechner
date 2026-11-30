@@ -1,12 +1,13 @@
 // Entry point: wires inputs, share target, extraction, routing and rendering together.
 import { ANTHROPIC_CONSOLE_URL } from "./config.js";
 import { toNumber } from "./format.js";
-import { loadState, saveState, loadApiKey, saveApiKey, loadUsage, saveUsage } from "./storage.js";
+import { loadState, saveState, loadApiKey, saveApiKey, loadUsage, saveUsage, loadSettings, saveSettings } from "./storage.js";
 import { extractOrders, normalizeOrder, costUsd, ExtractionError } from "./extraction.js";
 import { enrichWithRoute } from "./routing.js";
 import { state, mergeOrder, findOrder, removeOrder, selectNeighbour } from "./orders.js";
 import { render, updatePanel, setStatus, renderRules, renderUsage } from "./ui.js";
 import { wasOpenedByShare, takeSharedFiles } from "./share-inbox.js";
+import { initTourView, refreshTourPlaceholder, showTourHint } from "./tour-view.js";
 
 const $ = id => document.getElementById(id);
 const SWIPE_MIN_DISTANCE_PX = 60;
@@ -59,8 +60,18 @@ async function processFiles(fileList) {
 }
 
 // ---------- Settings ----------
+const SETTINGS_FIELDS = {   // input id -> [settings key, is number]
+  setHome: ["homeAddress", false],
+  setRestFrom: ["restFrom", false],
+  setRestTo: ["restTo", false],
+  setPickupBuffer: ["pickupBufferMin", true],
+  setDeliveryBuffer: ["deliveryBufferMin", true],
+  setDriveSurcharge: ["driveSurchargePct", true],
+};
 function openSettings() {
   $("apiKeyInput").value = loadApiKey();
+  const settings = loadSettings();
+  for (const [inputId, [key]] of Object.entries(SETTINGS_FIELDS)) $(inputId).value = settings[key];
   renderUsage(loadUsage());
   $("settingsDialog").showModal();
 }
@@ -68,11 +79,32 @@ $("settingsButton").addEventListener("click", openSettings);
 $("settingsClose").addEventListener("click", () => $("settingsDialog").close());
 $("settingsSave").addEventListener("click", () => {
   saveApiKey($("apiKeyInput").value.trim());
+  const settings = loadSettings();
+  for (const [inputId, [key, isNumber]] of Object.entries(SETTINGS_FIELDS)) {
+    const value = $(inputId).value.trim();
+    if (!value) continue;
+    settings[key] = isNumber ? (toNumber(value) ?? settings[key]) : value;
+  }
+  saveSettings(settings);
   $("settingsDialog").close();
-  setStatus("API-Schlüssel gespeichert.");
+  refreshTourPlaceholder();
+  render();
+  setStatus("Einstellungen gespeichert.");
 });
 $("consoleLink").href = ANTHROPIC_CONSOLE_URL;
 $("consoleLink").textContent = ANTHROPIC_CONSOLE_URL.replace("https://", "");
+
+// ---------- Views (orders / tour) ----------
+document.querySelector(".views").addEventListener("click", event => {
+  const button = event.target.closest("[data-view]");
+  if (!button) return;
+  const view = button.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(other => other.setAttribute("aria-selected", String(other === button)));
+  $("ordersView").hidden = view !== "orders";
+  $("tourView").hidden = view !== "tour";
+  document.body.classList.toggle("tour-mode", view === "tour");
+  if (view === "tour") showTourHint();
+});
 
 // ---------- Inputs ----------
 $("fileInput").addEventListener("change", event => {
@@ -127,5 +159,6 @@ $("panel").addEventListener("touchend", event => {
 Object.assign(state, loadState());
 renderRules();
 render();
+initTourView();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 if (wasOpenedByShare()) takeSharedFiles().then(files => files.length && processFiles(files));

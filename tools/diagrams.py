@@ -22,13 +22,13 @@ MMDC = ROOT / "node_modules" / ".bin" / "mmdc"
 FONT_FILE = ROOT / "node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2"
 CHROME_PATH = shutil.which("google-chrome") or shutil.which("chromium") or ""
 GENERATED = {"07-data-model.mmd", "08-module-dependencies.mmd"}
-SHARED_MODULE = "config.js"   # imported almost everywhere; omitted from the layer graph
+SHARED_MODULES = ("config.js", "format.js")   # imported almost everywhere; omitted from the layer graph (see matrix)
 
 LAYERS = {
-    "UI": ["main.js", "ui.js"],
-    "Domain": ["orders.js", "calculation.js"],
-    "Services": ["extraction.js", "routing.js", "share-inbox.js"],
-    "Infrastructure": ["storage.js", "format.js"],
+    "UI": ["main.js", "ui.js", "tour-view.js"],
+    "Domain": ["orders.js", "calculation.js", "planner.js"],
+    "Services": ["extraction.js", "routing.js", "transit.js", "share-inbox.js"],
+    "Infrastructure": ["storage.js"],
 }
 
 # Relations not visible from field names alone (maintained by hand).
@@ -36,6 +36,8 @@ RELATIONS = [
     ("STATE", "||--o{", "ORDER", "orders[]"),
     ("STATE", "||--o|", "ORDER", "activeId"),
     ("GEOCACHE", "||--o{", "ORDER", "address lookup"),
+    ("TOUR", "||--o{", "ORDER", "orderIds (sequence)"),
+    ("SETTINGS", "||--o{", "TOUR", "rest period, buffers"),
 ]
 
 THEME = {
@@ -76,8 +78,10 @@ def object_keys(source: str, start_pattern: str) -> list[str]:
 
 def field_type(name: str) -> str:
     """Rough type from the naming convention used in the code."""
-    if re.search(r"(Km|Minutes|Price|Tokens|Usd)(Out|Back|Return)?$|^(screenshots|lat|lon)$", name) or name in {"legKm"}:
+    if re.search(r"(Km|Minutes|Price|Tokens|Usd|Min|Pct)(Out|Back|Return)?$|^(screenshots|lat|lon)$", name) or name in {"legKm"}:
         return "number"
+    if name in {"orderIds"}:
+        return "array"
     if name in {"abcTour"}:
         return "boolean"
     if name == "orders":
@@ -102,7 +106,7 @@ def build_data_model() -> str:
     for field in dict.fromkeys(order_fields):
         lines.append(f"    {field_type(field)} {field}")
     lines.append("  }")
-    for name in ("usage", "geocache"):
+    for name in [n for n in documents if n != "state"]:
         lines.append(f"  {name.upper()} {{")
         for field in documents.get(name, []):
             clean = re.sub(r"[^\w]", "", field.split(":")[0]) or "entry"
@@ -131,7 +135,7 @@ def build_dependencies(deps: dict[str, Counter]) -> str:
     edges: Counter = Counter()
     for source, targets in deps.items():
         for target, count in targets.items():
-            if SHARED_MODULE in (source, target):
+            if source in SHARED_MODULES or target in SHARED_MODULES:
                 continue
             edges[(source, target)] += count
     lines = ["---", 'title: "08 Module dependencies by layer (generated from code)"', "---", "flowchart TB"]
@@ -142,7 +146,7 @@ def build_dependencies(deps: dict[str, Counter]) -> str:
         lines.append("  end")
     for (source, target), count in sorted(edges.items()):
         lines.append(f'  {source.replace(".js", "").replace("-", "_")} -- "{count}" --> {target.replace(".js", "").replace("-", "_")}')
-    lines.append(f'  note["{SHARED_MODULE} (constants) is used by most modules and omitted"]:::note')
+    lines.append('  note["config.js (constants) and format.js (helpers) are used by most modules and omitted – see matrix"]:::note')
     lines.append("  classDef note fill:#fff0e3,stroke:#f28a3c")
     return "\n".join(lines) + "\n"
 

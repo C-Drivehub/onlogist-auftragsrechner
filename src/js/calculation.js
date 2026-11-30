@@ -4,6 +4,7 @@ import {
   TRANSPORTER_TIME_FACTOR, VEHICLE_TRANSPORTER,
 } from "./config.js";
 import { roundCents, toNumber } from "./format.js";
+import { loadSettings } from "./storage.js";
 
 const LEG_COUNT_ABC_TOUR = 2;
 
@@ -31,12 +32,28 @@ export function deductions(price, kms) {
   return { price, commission, insuranceTotal, payout: roundCents(price - commission - insuranceTotal) };
 }
 
-function drivingMinutes(order) {
-  const outMinutes = toNumber(order.routeMinutes) ?? toNumber(order.carMinutes);
-  if (!outMinutes) return { minutes: null, fromRoute: false };
-  const backMinutes = order.abcTour ? (toNumber(order.routeMinutesReturn) ?? toNumber(order.carMinutesReturn) ?? outMinutes) : 0;
+const PERCENT = 100;
+
+// OSRM returns free-flow times, so they get the configured surcharge; Claude's estimates already include normal traffic.
+function legMinutes(routeMinutes, claudeMinutes, order, settings) {
   const timeFactor = order.vehicleType === VEHICLE_TRANSPORTER ? TRANSPORTER_TIME_FACTOR : 1;
-  return { minutes: (outMinutes + backMinutes) * timeFactor, fromRoute: toNumber(order.routeMinutes) != null };
+  const route = toNumber(routeMinutes);
+  if (route != null) return { minutes: route * (1 + settings.driveSurchargePct / PERCENT) * timeFactor, fromRoute: true };
+  const estimate = toNumber(claudeMinutes);
+  return estimate != null ? { minutes: estimate * timeFactor, fromRoute: false } : { minutes: null, fromRoute: false };
+}
+export const driveOut = (order, settings) => legMinutes(order.routeMinutes, order.carMinutes, order, settings);
+export function driveBack(order, settings) {
+  const back = legMinutes(order.routeMinutesReturn, order.carMinutesReturn, order, settings);
+  return back.minutes != null ? back : driveOut(order, settings);   // unknown return leg: assume same as outward leg
+}
+
+function drivingMinutes(order) {
+  const settings = loadSettings();
+  const out = driveOut(order, settings);
+  if (out.minutes == null) return { minutes: null, fromRoute: false };
+  const back = order.abcTour ? driveBack(order, settings).minutes : 0;
+  return { minutes: out.minutes + back, fromRoute: out.fromRoute };
 }
 
 export function calculate(order) {

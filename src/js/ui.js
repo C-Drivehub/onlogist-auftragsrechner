@@ -122,7 +122,8 @@ export function renderRules() {
     `Provision: ${number(COMMISSION_RATE * PERCENT)} % vom Preis (eigener Preis, sonst Listenpreis). „Ihr Vorschlag“ aus dem Screenshot wird als eigener Preis übernommen.`,
     `Versicherung (Basistarif): ${euro(INSURANCE_BASE_FEE)} je Fahrt + ${INSURANCE_RATE_PER_KM.toLocaleString("de-DE")} € je gefahrenem km, höchstens ${euro(INSURANCE_MAX_PREMIUM)}; darauf ${number(INSURANCE_TAX_RATE * PERCENT)} % Versicherungssteuer.`,
     `A-B-C-Touren werden zu zwei Einzelaufträgen: Versicherung je Teilstrecke. km je Teilstrecke aus der Detailansicht („492 km / 511 km“), sonst 50/50 geschätzt.`,
-    `Fahrzeit: Route über OpenStreetMap (OSRM); falls nicht erreichbar, Schätzung von Claude („ca.“). Transporter +${Math.round((TRANSPORTER_TIME_FACTOR - 1) * PERCENT)} %.`,
+    `Fahrzeit: Route über OpenStreetMap (OSRM) plus Aufschlag aus den Einstellungen; falls nicht erreichbar, Schätzung von Claude („ca.“). Transporter +${Math.round((TRANSPORTER_TIME_FACTOR - 1) * PERCENT)} %.`,
+    `Tour planen: probiert alle Reihenfolgen der Aufträge, verbindet sie per Bahn (Transitous), beachtet Abholzeiten, Fristen, Puffer und Ruhezeit und wählt die, mit der du am frühesten fertig bist. Mit ↑/↓ umsortieren.`,
     `Wechsel zwischen Fahrten per Tab oder Wischen nach links/rechts.`,
   ].map(text => `<li>${esc(text)}</li>`).join("");
 }

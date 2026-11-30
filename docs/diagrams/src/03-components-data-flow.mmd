@@ -13,6 +13,11 @@ flowchart LR
   main["main.js<br/>events, orchestration"]
   out["Tabs, order panel,<br/>sum bar"]:::output
   edits["User edits<br/>(own price, km)"]:::input
+  tourIn["Tour inputs<br/>(start, end, time, order)"]:::input
+  tourView["tour-view.js<br/>runPlanning()"]
+  planner["planner.js<br/>planTour(), fitOutsideRest()"]:::key
+  transit["transit.js<br/>findConnection()"]
+  tourOut["Tour timeline,<br/>totals, EUR/h"]:::output
 
   files --> inbox -- "File[]" --> main
   main -- "File + API key" --> extraction
@@ -24,6 +29,13 @@ flowchart LR
   storage -- "state, API key, usage" --> main
   orders -- "order" --> calculation
   calculation -- "price, commission,<br/>insurance, payout, minutes" --> ui --> out
+  tourIn --> tourView -- "orders, addresses,<br/>settings" --> planner
+  planner -- "addresses" --> routing
+  routing -- "coordinates" --> planner
+  planner -- "coordinates, departure" --> transit
+  transit -- "connection" --> planner
+  calculation -- "drive minutes, payout" --> planner
+  planner -- "steps, totals" --> tourView --> tourOut
 
   classDef input fill:#eef6f1,stroke:#2f9a68
   classDef output fill:#fff0e3,stroke:#f28a3c

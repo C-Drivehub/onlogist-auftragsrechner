@@ -42,9 +42,25 @@ erDiagram
     number lat
     number lon
   }
+  SETTINGS {
+    string homeAddress
+    string restFrom
+    string restTo
+    number pickupBufferMin
+    number deliveryBufferMin
+    number driveSurchargePct
+  }
+  TOUR {
+    string startAddress
+    string endAddress
+    string startTime
+    array orderIds
+  }
   APIKEY {
     string value
   }
   STATE ||--o{ ORDER : "orders[]"
   STATE ||--o| ORDER : "activeId"
   GEOCACHE ||--o{ ORDER : "address lookup"
+  TOUR ||--o{ ORDER : "orderIds (sequence)"
+  SETTINGS ||--o{ TOUR : "rest period, buffers"

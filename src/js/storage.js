@@ -1,5 +1,5 @@
 // Persistence in the browser's localStorage. Everything stays on this device.
-import { STORAGE_KEYS } from "./config.js";
+import { STORAGE_KEYS, DEFAULT_SETTINGS } from "./config.js";
 
 function readJson(key, fallback) {
   try {
@@ -32,3 +32,11 @@ export const saveUsage = usage => writeJson(STORAGE_KEYS.usage, usage);
 // geocache document: { addressKey, lat, lon }  (one entry per address)
 export const loadGeocache = () => readJson(STORAGE_KEYS.geocache, {});
 export const saveGeocache = geocache => writeJson(STORAGE_KEYS.geocache, geocache);
+
+// settings document: { homeAddress, restFrom, restTo, pickupBufferMin, deliveryBufferMin, driveSurchargePct }
+export const loadSettings = () => ({ ...DEFAULT_SETTINGS, ...readJson(STORAGE_KEYS.settings, {}) });
+export const saveSettings = settings => writeJson(STORAGE_KEYS.settings, settings);
+
+// tour document: { startAddress, endAddress, startTime, orderIds }
+export const loadTour = () => readJson(STORAGE_KEYS.tour, { startAddress: "", endAddress: "", startTime: "", orderIds: [] });
+export const saveTour = tour => writeJson(STORAGE_KEYS.tour, tour);

@@ -5,32 +5,39 @@ flowchart TB
   subgraph UI["UI"]
     main["main.js"]
     ui["ui.js"]
+    tour_view["tour-view.js"]
   end
   subgraph Domain["Domain"]
     orders["orders.js"]
     calculation["calculation.js"]
+    planner["planner.js"]
   end
   subgraph Services["Services"]
     extraction["extraction.js"]
     routing["routing.js"]
+    transit["transit.js"]
     share_inbox["share-inbox.js"]
   end
   subgraph Infrastructure["Infrastructure"]
     storage["storage.js"]
-    format["format.js"]
   end
-  calculation -- "2" --> format
-  extraction -- "1" --> format
+  calculation -- "1" --> storage
   main -- "4" --> extraction
-  main -- "1" --> format
   main -- "5" --> orders
   main -- "1" --> routing
   main -- "2" --> share_inbox
-  main -- "6" --> storage
+  main -- "8" --> storage
+  main -- "3" --> tour_view
   main -- "5" --> ui
+  planner -- "3" --> calculation
+  planner -- "1" --> routing
+  planner -- "1" --> transit
   routing -- "2" --> storage
+  tour_view -- "1" --> orders
+  tour_view -- "1" --> planner
+  tour_view -- "3" --> storage
+  tour_view -- "1" --> transit
   ui -- "2" --> calculation
-  ui -- "8" --> format
   ui -- "1" --> orders
-  note["config.js (constants) is used by most modules and omitted"]:::note
+  note["config.js (constants) and format.js (helpers) are used by most modules and omitted – see matrix"]:::note
   classDef note fill:#fff0e3,stroke:#f28a3c

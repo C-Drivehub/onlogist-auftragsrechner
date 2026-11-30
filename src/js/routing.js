@@ -7,7 +7,8 @@ let lastNominatimCall = 0;
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function geocode(address) {
+export async function geocode(address) {
+  if (!address) return null;
   const cache = loadGeocache();
   if (cache[address]) return cache[address];
   const pause = lastNominatimCall + NOMINATIM_MIN_INTERVAL_MS - Date.now();

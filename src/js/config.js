@@ -26,6 +26,26 @@ export const NOMINATIM_MIN_INTERVAL_MS = 1100;   // usage policy: max. 1 request
 export const NOMINATIM_COUNTRY_CODES = "de,at,ch,nl,be,lu,fr,pl,cz,dk";
 export const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/driving/";
 
+// --- Public transport (Transitous, MOTIS 2 API) ---
+export const TRANSITOUS_PLAN_URL = "https://api.transitous.org/api/v6/plan";
+export const TRANSITOUS_SOURCES_URL = "https://transitous.org/sources/";
+export const TRANSITOUS_MAX_ACCESS_SECONDS = 1800;      // walking to/from stops, each side
+export const TRANSIT_FALLBACK_SPEED_KMH = 60;           // rough estimate if Transitous is unreachable
+export const TRANSIT_FALLBACK_DETOUR_FACTOR = 1.35;
+export const TRANSIT_FALLBACK_OVERHEAD_MIN = 20;
+export const BAHN_SEARCH_URL = "https://www.bahn.de/buchung/fahrplan/suche";
+
+// --- Tour planning ---
+export const PLANNER_MAX_EXHAUSTIVE_ORDERS = 7;          // 7! = 5040 permutations
+export const DEFAULT_SETTINGS = {
+  homeAddress: "",
+  restFrom: "22:00",
+  restTo: "06:00",
+  pickupBufferMin: 15,
+  deliveryBufferMin: 20,
+  driveSurchargePct: 15,      // added to OSRM free-flow driving times
+};
+
 // --- Images ---
 export const MAX_IMAGE_EDGE_PX = 1600;
 export const IMAGE_JPEG_QUALITY = 0.85;
@@ -36,6 +56,8 @@ export const STORAGE_KEYS = {
   apiKey: "oar.apiKey.v1",
   usage: "oar.usage.v1",
   geocache: "oar.geocache.v1",
+  settings: "oar.settings.v1",
+  tour: "oar.tour.v1",
 };
 
 // --- Share target (must match sw.js and manifest) ---

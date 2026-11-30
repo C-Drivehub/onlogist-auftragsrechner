@@ -1,0 +1,33 @@
+---
+title: "04b Activity: planning a tour"
+---
+flowchart TB
+  subgraph user["Driver"]
+    u1(["Enter start, end, start time"]):::input
+    u2["Tap Tour planen"]
+    u9["Check timeline,<br/>re-order with up/down"]:::output
+  end
+  subgraph app["App"]
+    a1["Geocode all addresses<br/>(Nominatim, cached)"]
+    a2{"More than 7<br/>orders?"}:::decision
+    a3["Estimate transit duration<br/>for every needed pair (Transitous)"]
+    a4["Simulate every order permutation:<br/>transit, wait, pickup buffer, drive,<br/>delivery buffer, rest period"]
+    a5["Pick order: fewest missed deadlines,<br/>then earliest finish"]
+    a6["Sort by pickup time"]
+    a7["Exact pass: real connections<br/>at real departure times"]
+    a8["Show totals, rest suggestions,<br/>timeline, bahn.de links"]
+  end
+  subgraph store["Storage"]
+    s1[("tour + settings<br/>(localStorage)")]:::store
+  end
+  u1 --> u2 --> a1 --> a2
+  a2 -- no --> a3 --> a4 --> a5 --> a7
+  a2 -- yes --> a6 --> a7
+  a7 --> a8 --> u9
+  u9 -- "manual order" --> a7
+  a8 --> s1
+
+  classDef input fill:#eef6f1,stroke:#2f9a68
+  classDef output fill:#fff0e3,stroke:#f28a3c
+  classDef decision fill:#fff0e3,stroke:#f28a3c
+  classDef store fill:#2f9a68,color:#ffffff,stroke:#1d6b47

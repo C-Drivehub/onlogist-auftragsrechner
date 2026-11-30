@@ -112,3 +112,46 @@ input[type="password"] { border: 2px solid var(--field-border); background: var(
 dialog details { margin-bottom: 12px; font-size: 13px; }
 dialog summary { font-weight: 700; cursor: pointer; margin-bottom: 6px; }
 .btn.busy { opacity: .6; pointer-events: none; }
+/* Views and tour planner */
+.views { display: flex; gap: 4px; margin-top: 10px; background: var(--primary); border-radius: var(--radius-row); padding: 4px; }
+.view-btn { flex: 1; border: 0; background: none; color: var(--primary-ink); font-weight: 700; padding: 6px; border-radius: 8px; cursor: pointer; min-height: 36px; opacity: .8; }
+.view-btn[aria-selected="true"] { background: var(--surface); color: var(--ink); opacity: 1; box-shadow: inset 0 -3px 0 var(--accent); }
+section[hidden] { display: none; }
+.tour-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-top: 10px; align-items: end; }
+.tour-form .field:first-child { grid-column: 1 / -1; }
+input[type="datetime-local"], input[type="time"] { border: 2px solid var(--field-border); background: var(--field-bg); color: var(--ink); border-radius: var(--radius-row);
+  padding: 6px 8px; font-weight: 600; font-size: 15px; width: 100%; font-family: inherit; }
+input[type="datetime-local"]:focus, input[type="time"]:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-ring); }
+.tour-form .btn.primary { grid-column: 1 / -1; justify-content: center; }
+#tourResult h3 { font-size: 14px; margin: 12px 0 4px; }
+.tour-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; background: var(--primary); color: var(--primary-ink);
+  border-radius: var(--radius-row); border-bottom: 4px solid var(--accent); padding: 8px 10px; }
+.tour-sum span { display: block; font-size: 11px; opacity: .9; }
+.tour-sum b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.tour-split { font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; }
+.warn { color: var(--accent); font-weight: 700; }
+.note { background: var(--accent-bg); border-left: 4px solid var(--accent); border-radius: 6px; padding: 6px 10px; font-size: 12px; margin: 6px 0 0; }
+.sequence { margin: 0; padding-left: 20px; font-size: 13px; }
+.sequence li { padding: 3px 0; }
+.sequence li > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.moves { display: inline-flex; gap: 4px; flex: none; }
+.small-btn { min-height: 30px; min-width: 34px; padding: 0 8px; justify-content: center; }
+.timeline { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.step .chip { font-size: 11px; font-weight: 700; text-align: center; border-radius: 999px; padding: 2px 0; align-self: start; }
+.step.transit .chip { background: var(--line); color: var(--ink); }
+.step.drive .chip { background: var(--primary); color: var(--primary-ink); }
+.step.wait .chip { background: var(--private-bg); color: var(--private); border: 1px solid var(--private); }
+.step.rest .chip { background: var(--accent); color: #3b1d05; }
+.step.late .chip { background: var(--critical); color: #fff; }
+.step .dur { color: var(--ink-soft); font-size: 12px; }
+.step .detail { margin-top: 1px; }
+.step .sub { display: block; font-size: 12px; color: var(--ink-soft); }
+.step .sub.warn { color: var(--accent); }
+.step a.sub { color: var(--primary); }
+.attribution { margin-top: 14px; }
+.attribution a { color: var(--ink-soft); }
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+body.tour-mode .sumbar { display: none; }
+body.tour-mode .wrap { padding-bottom: 24px; }
+.btn:disabled { opacity: .4; cursor: default; }

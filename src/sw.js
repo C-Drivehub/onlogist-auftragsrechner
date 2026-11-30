@@ -10,6 +10,7 @@ const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./js/main.js", "./js/config.js", "./js/format.js", "./js/storage.js", "./js/calculation.js",
   "./js/extraction.js", "./js/routing.js", "./js/orders.js", "./js/ui.js", "./js/share-inbox.js",
+  "./js/transit.js", "./js/planner.js", "./js/tour-view.js",
 ];
 
 self.addEventListener("install", event => {

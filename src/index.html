@@ -20,9 +20,26 @@
     <label class="btn primary" for="fileInput">+ Screenshots</label>
     <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden">
   </div>
+  <div class="views" role="tablist">
+    <button class="view-btn" type="button" data-view="orders" aria-selected="true">Aufträge</button>
+    <button class="view-btn" type="button" data-view="tour" aria-selected="false">Tour planen</button>
+  </div>
   <div class="status" id="status" aria-live="polite"></div>
-  <div class="tabs" id="tabs" role="tablist" hidden></div>
-  <div id="panel"></div>
+  <section id="ordersView">
+    <div class="tabs" id="tabs" role="tablist" hidden></div>
+    <div id="panel"></div>
+  </section>
+  <section id="tourView" hidden>
+    <div class="tour-form">
+      <label class="field">Startort<input type="text" id="tourStart" autocomplete="street-address"></label>
+      <label class="field">Zielort<input type="text" id="tourEnd" placeholder="wie Startort" autocomplete="street-address"></label>
+      <label class="field">Startzeit<input type="datetime-local" id="tourTime"></label>
+      <button class="btn primary" type="button" id="tourPlan">Tour planen</button>
+    </div>
+    <div class="status" id="tourStatus" aria-live="polite"></div>
+    <div id="tourResult"></div>
+    <p class="small attribution">Fahrpläne: <a id="transitousLink" target="_blank" rel="noopener">Transitous und Datenquellen</a> · Straßen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (Nominatim, OSRM) · Quellcode &amp; Kontakt: <a href="https://github.com/C-Drivehub/onlogist-auftragsrechner" target="_blank" rel="noopener">GitHub</a></p>
+  </section>
 </main>
 
 <footer class="sumbar" id="sumbar" hidden>
@@ -38,6 +55,15 @@
     <input type="password" id="apiKeyInput" autocomplete="off" placeholder="sk-ant-…"></label>
   <p class="small">Schlüssel anlegen unter <a id="consoleLink" target="_blank" rel="noopener"></a> – dort am besten ein monatliches Ausgabenlimit setzen. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="usage" id="usage"></div>
+  <label class="field">Heimatadresse (Standard-Startort)<input type="text" id="setHome" autocomplete="street-address"></label>
+  <div class="settings-grid">
+    <label class="field">Ruhezeit von<input type="time" id="setRestFrom"></label>
+    <label class="field">Ruhezeit bis<input type="time" id="setRestTo"></label>
+    <label class="field">Puffer Übernahme (min)<input type="text" inputmode="numeric" id="setPickupBuffer"></label>
+    <label class="field">Puffer Übergabe (min)<input type="text" inputmode="numeric" id="setDeliveryBuffer"></label>
+    <label class="field">Fahrzeit-Aufschlag (%)<input type="text" inputmode="numeric" id="setDriveSurcharge"></label>
+  </div>
+  <p class="small">Der Aufschlag gilt für Fahrzeiten aus OpenStreetMap (ohne Verkehr). In der Ruhezeit plant die Tour weder Fahrten noch Bahn.</p>
   <details><summary>So wird gerechnet</summary><ul id="rules"></ul></details>
   <div class="actions">
     <button class="btn" type="button" id="settingsClose">Schließen</button>
