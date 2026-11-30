@@ -37,3 +37,20 @@ export function readAddressFields(prefix) {
   const read = suffix => document.getElementById(prefix + suffix)?.value.trim() ?? "";
   return { street: read("Street"), number: read("Number"), zip: read("Zip"), city: read("City") };
 }
+
+// Compact variant: one summary line ("Start: …  ändern") that expands to the four fields.
+export function renderCompactAddress(container, prefix, value, { label, emptyText, emptyIsWarning = false, placeholders = {} }) {
+  container.innerHTML = `<details class="addr">
+    <summary><span class="addr-label">${esc(label)}</span><span class="addr-text" id="${prefix}Summary"></span><span class="addr-edit">ändern</span></summary>
+    <div id="${prefix}Fields"></div></details>`;
+  renderAddressFields(container.querySelector(`#${prefix}Fields`), prefix, value, placeholders);
+  const update = () => {
+    const text = formatAddress(readAddressFields(prefix));
+    const summary = container.querySelector(`#${prefix}Summary`);
+    summary.textContent = text || emptyText;
+    summary.classList.toggle("warn", !text && emptyIsWarning);
+    summary.classList.toggle("muted", !text && !emptyIsWarning);
+  };
+  container.addEventListener("input", update);
+  update();
+}

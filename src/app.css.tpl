@@ -193,3 +193,19 @@ details.modes summary span { font-weight: 500; color: var(--ink-soft); }
 .leg-meta { display: block; color: var(--ink-soft); font-size: 11px; }
 .leg.walk { color: var(--ink-soft); }
 dialog { max-height: 88vh; overflow-y: auto; }
+/* Compact tour inputs */
+.tour-form { gap: 6px; }
+details.addr { border: 2px solid var(--field-border); background: var(--field-bg); border-radius: var(--radius-row); }
+details.addr[open] { border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-ring); }
+details.addr summary { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; list-style: none; min-height: 42px; }
+details.addr summary::-webkit-details-marker { display: none; }
+details.addr > div { padding: 0 10px 10px; }
+.addr-label { flex: none; width: 40px; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.addr-text { flex: 1; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addr-text.muted { color: var(--field-placeholder); }
+.addr-text.warn { color: var(--accent); }
+.addr-edit { flex: none; font-size: 12px; font-weight: 700; color: var(--primary); }
+details.addr[open] .addr-edit { visibility: hidden; }
+.time-row { display: flex; align-items: center; gap: 8px; border: 2px solid var(--field-border); background: var(--field-bg); border-radius: var(--radius-row); padding: 2px 4px 2px 10px; }
+.time-row input[type="datetime-local"] { border: 0; background: transparent; padding: 6px 4px; box-shadow: none; flex: 1; }
+details.modes summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 0; }

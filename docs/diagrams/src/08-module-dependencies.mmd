@@ -38,9 +38,10 @@ flowchart TB
   planner -- "3" --> calculation
   planner -- "1" --> routing
   planner -- "2" --> transit
+  routing -- "1" --> address_fields
   routing -- "2" --> storage
   tour_map -- "1" --> routing
-  tour_view -- "5" --> address_fields
+  tour_view -- "4" --> address_fields
   tour_view -- "3" --> mode_chips
   tour_view -- "1" --> orders
   tour_view -- "1" --> planner

@@ -33,9 +33,9 @@
   </section>
   <section id="tourView" hidden>
     <div class="tour-form">
-      <fieldset><legend>Startort</legend><div id="tourStartFields"></div></fieldset>
-      <fieldset><legend>Zielort <small>(leer = wie Startort)</small></legend><div id="tourEndFields"></div></fieldset>
-      <label class="field">Startzeit<input type="datetime-local" id="tourTime"></label>
+      <div id="tourStartFields"></div>
+      <div id="tourEndFields"></div>
+      <label class="time-row"><span class="addr-label">Zeit</span><input type="datetime-local" id="tourTime"></label>
       <details class="modes"><summary>Verkehrsmittel: <span id="modeSummary"></span></summary><div class="chips" id="tourModes"></div></details>
       <button class="btn primary" type="button" id="tourPlan">Tour planen</button>
     </div>

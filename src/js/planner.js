@@ -70,7 +70,7 @@ async function placeFor(address, cache, onProgress) {
     cache.set(address, await geocode(address));
   }
   const coord = cache.get(address);
-  return coord ? { address, label: townOf(address), coord } : null;
+  return coord ? { address, label: townOf(address), coord, approximate: !!coord.approximate } : null;
 }
 
 async function buildStops(orders, startAddress, endAddress, onProgress) {
@@ -79,6 +79,7 @@ async function buildStops(orders, startAddress, endAddress, onProgress) {
   const start = await placeFor(startAddress, cache, onProgress);
   const end = await placeFor(endAddress || startAddress, cache, onProgress);
   if (!start) problems.push(`Startort nicht gefunden: ${startAddress || "leer"}`);
+  for (const place of [start, end]) if (place?.approximate) problems.push(`Adresse nur ungefähr gefunden (Ortsmitte): ${place.address}`);
   if (!end) problems.push(`Zielort nicht gefunden: ${endAddress || startAddress || "leer"}`);
   const stops = [];
   for (const order of orders) {

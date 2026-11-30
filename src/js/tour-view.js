@@ -5,7 +5,7 @@ import { loadSettings, loadTour, saveTour } from "./storage.js";
 import { planTour } from "./planner.js";
 import { bahnSearchUrl } from "./transit.js";
 import { state } from "./orders.js";
-import { renderAddressFields, readAddressFields, formatAddress, isEmptyAddress, toAddress } from "./address-fields.js";
+import { renderCompactAddress, readAddressFields, formatAddress, isEmptyAddress } from "./address-fields.js";
 import { renderModeChips, bindModeChips, selectedGroupLabels } from "./mode-chips.js";
 import { initMap, showSteps } from "./tour-map.js";
 
@@ -168,10 +168,11 @@ async function runPlanning(orderIds) {
 }
 
 function renderAddressInputs() {
-  const settings = loadSettings();
+  const home = formatAddress(loadSettings().homeAddress);
   const tour = loadTour();
-  renderAddressFields($("tourStartFields"), "tourStart", tour.startAddress, toAddress(settings.homeAddress));
-  renderAddressFields($("tourEndFields"), "tourEnd", tour.endAddress, { street: "wie Startort" });
+  renderCompactAddress($("tourStartFields"), "tourStart", tour.startAddress,
+    { label: "Start", emptyText: home ? `Zuhause · ${home}` : "bitte eingeben (oder Heimatadresse in ⚙)", emptyIsWarning: !home });
+  renderCompactAddress($("tourEndFields"), "tourEnd", tour.endAddress, { label: "Ziel", emptyText: "wie Start" });
 }
 
 export function initTourView() {
@@ -206,4 +207,7 @@ export function refreshTourInputs() {
   updateModeSummary();
 }
 
-export const showTourHint = () => setTourStatus(state.orders.length ? `${state.orders.length} Aufträge werden eingeplant.` : "Noch keine Aufträge.");
+export function showTourHint() {
+  const count = state.orders.length;
+  setTourStatus(count ? `${count} ${count === 1 ? "Auftrag wird" : "Aufträge werden"} eingeplant.` : "Noch keine Aufträge.");
+}

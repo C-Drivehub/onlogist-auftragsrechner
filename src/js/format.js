@@ -36,5 +36,5 @@ export function formatDuration(minutes) {
 export function townOf(address) {
   if (!address) return "?";
   const match = /\b\d{5}\s+([^,]+)/.exec(address);
-  return (match ? match[1] : address).replace(/\s*(Deutschland|Germany)\s*$/i, "").trim();
+  return (match ? match[1] : address).split(",")[0].replace(/\s*(Deutschland|Germany)\s*$/i, "").trim();
 }
